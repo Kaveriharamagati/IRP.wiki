@@ -1,23 +1,22 @@
-#SIFT
+#ORB
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 import time
 
-# SIFT Keypoint Matching with RANSAC
-def sift_keypoint_matching_with_ransac(img1, img2):
+# ORB Keypoint Matching with RANSAC
+def orb_keypoint_matching_with_ransac(img1, img2):
     start_time = time.time()
+    orb = cv2.ORB_create(nfeatures=5000)  # Increased features for better matching
+    keypoints1, descriptors1 = orb.detectAndCompute(img1, None)
+    keypoints2, descriptors2 = orb.detectAndCompute(img2, None)
 
-    sift = cv2.SIFT_create()
-    keypoints1, descriptors1 = sift.detectAndCompute(img1, None)
-    keypoints2, descriptors2 = sift.detectAndCompute(img2, None)
-
-    # Brute-Force Matcher with KNN
-    bf = cv2.BFMatcher()
+    # Brute-Force Matcher with Hamming distance
+    bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=False)
     matches = bf.knnMatch(descriptors1, descriptors2, k=2)
 
     # Apply Lowe's Ratio Test
-    good_matches = [m for m, n in matches if m.distance < 0.6 * n.distance]
+    good_matches = [m for m, n in matches if m.distance < 0.7 * n.distance]
 
     # Extract matched keypoints
     points1 = np.array([keypoints1[m.queryIdx].pt for m in good_matches], dtype=np.float32)
@@ -25,15 +24,12 @@ def sift_keypoint_matching_with_ransac(img1, img2):
 
     # Compute Homography using RANSAC
     H, mask = cv2.findHomography(points1, points2, cv2.RANSAC, 10.0)
-
     end_time = time.time()
-    print(f"SIFT Keypoint Matching and RANSAC Time: {end_time - start_time:.2f} seconds")
     return H, good_matches, keypoints1, keypoints2
 
 # Image Stitching with Blending and Normalization
 def stitch_images_with_blending_and_normalization(img1, img2, H):
     start_time = time.time()
-
     height1, width1, _ = img1.shape
     height2, width2, _ = img2.shape
 
@@ -62,8 +58,6 @@ def stitch_images_with_blending_and_normalization(img1, img2, H):
         stitched_image, None, alpha=0, beta=255, norm_type=cv2.NORM_MINMAX, dtype=cv2.CV_8UC3
     )
 
-    end_time = time.time()
-    print(f"Image Stitching Time: {end_time - start_time:.2f} seconds")
     return stitched_image
 
 # Visualize Matches
@@ -79,8 +73,8 @@ def visualize_matches(img1, img2, keypoints1, keypoints2, matches, mask=None):
     plt.show()
 
 # Main Code
-img1_path = "/content/drive/MyDrive/1_P.jpeg"
-img2_path = "/content/drive/MyDrive/2_P.jpeg"
+img1_path = "/content/drive/MyDrive/PANO/1.png"
+img2_path = "/content/drive/MyDrive/PANO/2.png"
 
 # Load the images in color
 img1 = cv2.imread(img1_path, cv2.IMREAD_COLOR)
